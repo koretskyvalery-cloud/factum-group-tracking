@@ -218,13 +218,14 @@ function parseMonthly(rows) {
   }
 }
 const F = k => M['fact|' + CM + '|' + k], P = k => M['plan|' + CM + '|' + k];
+let LM = null, B2BF = null, B2BP = null; // LM — текущий месяц по «Списку покупок»
 let SPER = null; // покупки из «Общий зачет» — отражаются раньше, чем в «Аналитике»
 function renderSales() {
   if (F('net') == null && F('buy') == null && F('leads') == null) {
     $('sub').textContent = MONTH_FULL[CM - 1].toLowerCase() + ' ещё не открыт в «Аналитике продаж» — цифры появятся с первыми депозитами';
     return;
   }
-  const buy = (SPER && SPER[CM - 1] != null) ? SPER[CM - 1] : F('buy');
+  const buy = LM ? LM.FA : ((SPER && SPER[CM - 1] != null) ? SPER[CM - 1] : F('buy'));
   const r1 = kpiPlan('sd-net', 'sd-net-m', F('net'), P('net'));
   const r2 = kpiPlan('sd-buy', 'sd-buy-m', buy, P('buy'));
   const r3 = kpiPlan('sd-leads', null, F('leads'), P('leads'));
@@ -291,7 +292,8 @@ window.__gvB = t => {
         if (kind === 'f') fact[cur] = tot; else plan[cur] = tot;
       }
     }
-    const r = kpiPlan('b2b-buy', 'b2b-buy-m', fact[CM] ?? 0, plan[CM] ?? null);
+    B2BF = fact[CM] ?? 0; B2BP = plan[CM] ?? null;
+    const r = kpiPlan('b2b-buy', 'b2b-buy-m', LM ? LM.B2B : B2BF, B2BP);
     if (fact[CM - 1] != null) $('b2b-prev').innerHTML = fact[CM - 1] + ` <small>${MONTH_FULL[CM - 2] ? MONTH_FULL[CM - 2].toLowerCase() : ''}</small>`;
     setStatus('st-b2b', [r]);
   } catch (e) { console.log(e); }
@@ -301,6 +303,23 @@ gvLoad('Лист3', '__gvS', 'A1:M10');
 gvLoad('Лист8', '__gvH8', 'A1:C400');
 gvLoad('Лист16', '__gvB16', 'A1:Q400');
 gvLoad('Лист2', '__gvB', 'A1:E300');
+// «Список покупок» (Лист6): текущий месяц считаем по первичному списку — FA без B2B (фиолетовые) и без релистов (красные)
+window.__gvP = t => {
+  try {
+    const c = { FA: 0, B2B: 0, REL: 0 }; let any = false;
+    gvRows(t).forEach(r => {
+      const m = String(r[0]).match(/^Date\((\d+),(\d+),/); if (!m || +m[1] !== NOW.getFullYear() || +m[2] + 1 !== CM) return;
+      const tp = String(r[5] || '').toUpperCase();
+      const cat = String(r[6] || '').trim() || (tp.indexOf('РЕЛИСТ') > -1 ? 'REL' : (tp.indexOf('B2B') > -1 ? 'B2B' : 'FA'));
+      c[cat]++; any = true;
+    });
+    if (!any) return;
+    LM = c;
+    if (F('net') != null || F('leads') != null) renderSales();
+    if (B2BF != null) setStatus('st-b2b', [kpiPlan('b2b-buy', 'b2b-buy-m', LM.B2B, B2BP)]);
+  } catch (e) { console.log(e); }
+};
+gvLoad('Лист6', '__gvP', 'A1:G3000');
 </script>
 <script src="nav.js"></script>
 </body>
