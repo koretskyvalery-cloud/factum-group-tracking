@@ -256,7 +256,7 @@
   <header>
     <div>
       <div class="kicker">Factum Group Tracking</div>
-      <div class="sub" id="sub">Декабрь 2026 · главные метрики месяца по проектам · данные на 22.12.2026 14:38 (Киев)</div>
+      <div class="sub" id="sub">Декабрь 2026 · главные метрики месяца по проектам · данные на 22.12.2026 14:47 (Киев)</div>
     </div>
     <div class="month-progress">
       <div class="mp-label">Прогресс месяца (рабочие дни)</div>
@@ -434,6 +434,8 @@ let HIST = [
 let WARMH = [['2026-08-20', 200, 0, 0, 0]];
 // покупки по датам из «Список покупок» (Лист6): { 'yyyy-mm-dd': count }
 let BUYD = {};
+// депозиты по дням из Битрикс24 (Лист18, отделы продаж + пресейл): { 'yyyy-mm-dd': count }
+let BXDEP = null, BXDEP_FROM = null;
 let LAST_MONTHLY = null; // последний разбор Лист1 — для секций отделов
 
 function pctFmt(v) {
@@ -594,6 +596,9 @@ function renderCard(p) {
         cur.setDate(cur.getDate() + 1);
       }
     }
+    // депозиты (всего) по дням — из Битрикс24 (Лист18): дата перехода сделки в стадию «Депозит»; снимки «Менеджеры отчет»
+    // отстают на день. Чистые и возвраты по дням в Битрикс24 не считаются — остаются по снимкам.
+    if (BXDEP && BXDEP_FROM) dayRows = dayRows.map(r => r.d >= BXDEP_FROM ? Object.assign({}, r, { gross: BXDEP[r.d] || 0 }) : r);
     // дневная норма — план месяца, разложенный по рабочим дням
     const cmP = new Date().getMonth() + 1;
     const plans = {
@@ -627,7 +632,7 @@ function renderCard(p) {
       hMetrics = SERIES4.map(s4 => ({ label: s4.label, color: s4.color,
         series: last.map(r => r[s4.key]), tips: last.map(tipFor(s4.key, s4.label)) }));
       labels = last.map(r => dayLabel(r.d));
-      chartTitle = 'Прирост за день, последние 14 дней · наведите на столбик — детали и % дневной нормы';
+      chartTitle = 'Прирост за день, последние 14 дней · депозиты (всего) — по дате в Битрикс24 · наведите на столбик — детали';
     } else {
       const wks = weekAgg(dayRows);
       const wTip = (key, name) => r =>
@@ -936,6 +941,23 @@ gvLoad('Лист2', '__gvB', 'A1:E300'); // E — чтобы видеть нап
 gvLoad('Лист3', '__gvS', 'A1:M10');
 gvLoad('Лист4', '__gvH', 'A1:D400');
 gvLoad('Лист6', '__gvP', 'A1:G3000');
+window.__gvD = t => {
+  try {
+    const m = {}; let first = null;
+    gvRows(t).forEach(r => {
+      const x = String(r[0]).match(/^Date\((\d+),(\d+),(\d+)/); if (!x) return;
+      const ds = x[1] + '-' + String(+x[2] + 1).padStart(2, '0') + '-' + String(+x[3]).padStart(2, '0');
+      m[ds] = num(r[1]) || 0; if (!first || ds < first) first = ds;
+    });
+    if (first) { BXDEP = m; BXDEP_FROM = first; if (currentProjects) renderAll(currentProjects); }
+  } catch (e) { console.log('bxdep error:', e); }
+};
+(function () {
+  const s = document.createElement('script');
+  s.src = 'https://docs.google.com/spreadsheets/d/' + SHEET_ID + '/gviz/tq?tqx=responseHandler:__gvD&sheet=' + encodeURIComponent('Лист18') +
+          '&headers=1&tq=' + encodeURIComponent("select A, sum(G) where D matches 'UA|MD|PL|GE|AM|PS' group by A") + '&t=' + Date.now();
+  document.body.appendChild(s);
+})();
 </script>
 <script src="nav.js"></script>
 </body>
