@@ -85,6 +85,21 @@
   .dep tr.deptrow.show { display: table-row; }
   .dep tr.deptrow td:first-child { padding-left: 30px; color: var(--text-secondary); }
   .dep tr.total td { font-weight: 750; border-top: 2px solid var(--baseline); }
+  /* Телефон: графики рисуются в собственной ширине (читаемый шрифт), широкие — листаются вбок; таблица не вылезает из карточки */
+  #dept-table { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  @media (max-width: 720px) {
+    body { padding: 16px 12px 40px; }
+    .card { padding: 14px 14px 12px; }
+    h1 { font-size: 19px; }
+    .metrics { gap: 14px 20px; }
+    .metric { min-width: 120px; }
+    .chart { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    .chart svg.fixw { width: auto; max-width: none; }
+    .dep { font-size: 12px; }
+    .dep th, .dep td { padding: 6px 5px; }
+    .dep tr.deptrow td:first-child { padding-left: 16px; }
+    .note { font-size: 12px; }
+  }
 </style>
 </head>
 <body>
@@ -280,8 +295,12 @@ function barPath(x, y, w, h, r) {
   r = Math.min(r, w / 2, h);
   return `M${x},${y+h} L${x},${y+r} Q${x},${y} ${x+r},${y} L${x+w-r},${y} Q${x+w},${y} ${x+w},${y+r} L${x+w},${y+h} Z`;
 }
+const MOB = window.matchMedia('(max-width: 720px)').matches;
+// на телефоне ширина графика = числу столбиков (масштаб 1:1, подписи не слипаются), широкий график листается
+function mobW(n, nSer) { return Math.min(1100, Math.max(330, n * (nSer * 17 + 16))); }
+function svgOpen(W, H) { return MOB ? `<svg class="fixw" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img">` : `<svg viewBox="0 0 ${W} ${H}" role="img">`; }
 function columns(labels, vals, color) {
-  const W = 900, H = 170, padT = 22, padB = 18, padX = 6;
+  const W = MOB ? mobW(labels.length, 1) : 900, H = 170, padT = 22, padB = 18, padX = 6;
   const plotH = H - padT - padB, baseY = padT + plotH;
   const n = labels.length, groupW = (W - padX*2) / n;
   const barW = Math.min(26, groupW - 16);
@@ -297,10 +316,10 @@ function columns(labels, vals, color) {
     }
     out += `<text x="${gx+groupW/2}" y="${baseY+14}" text-anchor="middle" font-size="11" ${i===n-1?'font-weight="650"':''} fill="var(--text-muted)">${esc(labels[i])}</text>`;
   }
-  return `<svg viewBox="0 0 ${W} ${H}" role="img">${out}</svg>`;
+  return `${svgOpen(W, H)}${out}</svg>`;
 }
 function groupedColumns(labels, seriesArr) {
-  const W = 900, H = 190, padT = 22, padB = 18, padX = 6;
+  const W = MOB ? mobW(labels.length, seriesArr.length) : 900, H = 190, padT = 22, padB = 18, padX = 6;
   const plotH = H - padT - padB, baseY = padT + plotH;
   const n = labels.length, nSer = seriesArr.length;
   const groupW = (W - padX*2) / n;
@@ -322,8 +341,8 @@ function groupedColumns(labels, seriesArr) {
     out += `<text x="${gx+groupW/2}" y="${baseY+14}" text-anchor="middle" font-size="11" fill="var(--text-muted)">${esc(labels[i])}</text>`;
   }
   const legend = seriesArr.map(s =>
-    `<span style="display:inline-flex;align-items:center;gap:6px;margin-right:16px;font-size:12px;color:var(--text-secondary)"><span style="width:10px;height:10px;border-radius:3px;background:${s.color}"></span>${esc(s.label)}</span>`).join('');
-  return `<div style="margin-bottom:6px">${legend}</div><svg viewBox="0 0 ${W} ${H}" role="img">${out}</svg>`;
+    `<span style="display:inline-flex;align-items:center;gap:6px;margin:0 14px 3px 0;font-size:12px;color:var(--text-secondary)"><span style="width:10px;height:10px;border-radius:3px;background:${s.color}"></span>${esc(s.label)}</span>`).join('');
+  return `<div style="margin-bottom:6px;position:sticky;left:0">${legend}</div>${svgOpen(W, H)}${out}</svg>`;
 }
 // разбор Лист1: факт-показатели по месяцам 2026 (+ разбивка по колонкам-отделам)
 function parseFacts(rows) {
@@ -514,7 +533,7 @@ function renderSalesMain() {
   const buyNow = sp && typeof sp[cm - 1] === 'number' ? sp[cm - 1] : F.buy[cm];
   const opened = F.net[cm] != null || F.dep[cm] != null;
   document.getElementById('sd-net').textContent = opened ? F.net[cm] : 0;
-  document.getElementById('sd-buy').textContent = buyNow != null ? buyNow : 0;
+  document.getElementById('sd-buy').textContent = window.LMFA != null ? window.LMFA : (buyNow != null ? buyNow : 0);
   const nm = document.getElementById('sd-note');
   if (nm) nm.textContent = opened ? MON_FULL[cm - 1] + ' · «Аналитика продаж месячная»'
     : MON_FULL[cm - 1].toLowerCase() + ' ещё не открыт в «Аналитике продаж месячной» — цифры появятся с первыми депозитами месяца';
@@ -762,7 +781,7 @@ function fnWeekly(days) {
   return [...g.values()].map(o => ({ ...o, m: o.n ? o.m / o.n : 0 }));
 }
 function fnChart(items, prev, perMgr, stockRight) {
-  const W = 900, H = 260, padL = 40, padR = 46, padT = 18, padB = 24;
+  const W = MOB ? 400 : 900, H = 260, padL = 40, padR = 46, padT = 18, padB = 24;
   const plotW = W - padL - padR, plotH = H - padT - padB, baseY = padT + plotH;
   const n = items.length; if (!n) return '<span class="muted" style="font-size:13px">Нет данных за период</span>';
   const inset = 24;
@@ -796,7 +815,7 @@ function fnChart(items, prev, perMgr, stockRight) {
   const step = Math.ceil(n / 14);
   items.forEach((o, i) => { if (i % step && i !== n - 1) return; out += `<text x="${x(i)}" y="${baseY + 15}" text-anchor="middle" font-size="10" fill="var(--text-muted)">${esc(o.label)}</text>`; });
   const lg = [['var(--series-3)', 'Лиды (созданы в New Lead)'], ['var(--series-2)', 'MQL+SQL в работе на конец ' + (stockRight ? 'месяца (правая шкала)' : 'дня')], ['var(--series-1)', 'Депозиты (правая шкала)']]
-    .map(([c, t]) => `<span style="display:inline-flex;align-items:center;gap:6px;margin-right:16px;font-size:12px;color:var(--text-secondary)"><span style="width:10px;height:10px;border-radius:3px;background:${c}"></span>${t}</span>`).join('') +
+    .map(([c, t]) => `<span style="display:inline-flex;align-items:center;gap:6px;margin:0 14px 3px 0;font-size:12px;color:var(--text-secondary)"><span style="width:10px;height:10px;border-radius:3px;background:${c}"></span>${t}</span>`).join('') +
     (prev ? `<span style="font-size:12px;color:var(--text-muted)">пунктир — неделей раньше</span>` : '');
   return `<div style="margin-bottom:6px">${lg}</div><svg viewBox="0 0 ${W} ${H}" role="img">${out}</svg>`;
 }
@@ -973,7 +992,7 @@ function wdCalendar(ym) { // ym 'yyyy-mm' → { total, wd: [день → раб�
   for (let d = 1; d <= dim; d++) { const dow = new Date(y, m, d).getDay(); if (dow >= 1 && dow <= 5) c++; wd.push(c); }
   return { total: c || 1, wd, dim };
 }
-const PACE_W = 900, PACE_H = 235, PACE_PL = 36, PACE_PR = 60, PACE_PT = 20, PACE_PB = 22;
+const PACE_W = window.matchMedia('(max-width: 720px)').matches ? 400 : 900, PACE_H = 235, PACE_PL = 36, PACE_PR = 60, PACE_PT = 20, PACE_PB = 22;
 function lineChart(seriesArr, markX, ticks) { // точки: { x: 0..1, v, lbl }
   const W = PACE_W, H = PACE_H, padL = PACE_PL, padR = PACE_PR, padT = PACE_PT, padB = PACE_PB;
   const plotW = W - padL - padR, plotH = H - padT - padB, baseY = padT + plotH;
@@ -993,7 +1012,7 @@ function lineChart(seriesArr, markX, ticks) { // точки: { x: 0..1, v, lbl }
     out += `<text x="${xf(lp.x) + 8}" y="${yv(lp.v) + 4}" font-size="12" font-weight="650" fill="${s.color}">${lp.v}</text>`;
   }
   const legend = seriesArr.map(s =>
-    `<span style="display:inline-flex;align-items:center;gap:6px;margin-right:16px;font-size:12px;color:var(--text-secondary)"><span style="width:10px;height:10px;border-radius:3px;background:${s.color}"></span>${esc(s.label)}</span>`).join('');
+    `<span style="display:inline-flex;align-items:center;gap:6px;margin:0 14px 3px 0;font-size:12px;color:var(--text-secondary)"><span style="width:10px;height:10px;border-radius:3px;background:${s.color}"></span>${esc(s.label)}</span>`).join('');
   return `<div style="margin-bottom:6px">${legend}</div><svg viewBox="0 0 ${W} ${H}" role="img">${out}</svg>`;
 }
 function attachPaceHover(seriesArr, headFor, steps, tol, showLbl) {
@@ -1163,7 +1182,7 @@ setTimeout(() => {
     const pr = (window.PROWS || []).slice(-1)[0];
     if (pr) {
       if (typeof pr[2] === 'number') document.getElementById('sd-net').textContent = pr[2];
-      if (typeof pr[3] === 'number') document.getElementById('sd-buy').textContent = pr[3];
+      if (typeof pr[3] === 'number' && window.LMFA == null) document.getElementById('sd-buy').textContent = pr[3];
       note = 'депозиты и покупки — из дневного снимка за ' + pr[0].slice(8, 10) + '.' + pr[0].slice(5, 7);
     }
     document.getElementById('sd-chart').innerHTML = '<div class="note" style="margin-top:4px">Помесячная хронология и разбивка по отделам вернутся после восстановления доступа к источнику.</div>';
@@ -1183,6 +1202,25 @@ gvLoad('Лист16', '__gvB16', 'A1:Q400');
 gvLoad('Лист8', '__gvH8', 'A1:C400');
 gvLoad('Лист17', '__gvA17', 'A1:I400');
 gvLoad('Лист18', '__gvF18', 'A1:H6000');
+// Покупки текущего месяца — как на главной и «Приборах»: по «Списку покупок» (Лист6), без B2B и релистов
+window.__gvL6 = t => {
+  try {
+    const now = new Date(); let fa = 0, any = false;
+    gvRows(t).forEach(r => {
+      const m = String(r[0]).match(/^Date\((\d+),(\d+),/); if (!m || +m[1] !== now.getFullYear() || +m[2] !== now.getMonth()) return;
+      const tp = String(r[5] || '').toUpperCase();
+      const cat = String(r[6] || '').trim() || (tp.indexOf('РЕЛИСТ') > -1 ? 'REL' : (tp.indexOf('B2B') > -1 ? 'B2B' : 'FA'));
+      any = true; if (cat === 'FA') fa++;
+    });
+    if (!any) return;
+    window.LMFA = fa;
+    document.getElementById('sd-buy').textContent = fa;
+  } catch (e) { console.log(e); }
+};
+gvLoad('Лист6', '__gvL6', 'A1:G3000');
+// Телефон: широкий график после отрисовки прокручиваем к последним данным (правый край)
+if (MOB) document.querySelectorAll('.chart').forEach(el =>
+  new MutationObserver(() => { el.scrollLeft = el.scrollWidth; }).observe(el, { childList: true }));
 </script>
 <script src="nav.js"></script>
 </body>
