@@ -297,7 +297,7 @@ function barPath(x, y, w, h, r) {
 }
 const MOB = window.matchMedia('(max-width: 720px)').matches;
 // на телефоне ширина графика = числу столбиков (масштаб 1:1, подписи не слипаются), широкий график листается
-function mobW(n, nSer) { return Math.min(1100, Math.max(330, n * (nSer * 17 + 16))); }
+function mobW(n, nSer) { return Math.min(1100, Math.max(330, n * (nSer * 22 + 16))); }
 function svgOpen(W, H) { return MOB ? `<svg class="fixw" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img">` : `<svg viewBox="0 0 ${W} ${H}" role="img">`; }
 function columns(labels, vals, color) {
   const W = MOB ? mobW(labels.length, 1) : 900, H = 170, padT = 22, padB = 18, padX = 6;
