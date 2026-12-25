@@ -86,12 +86,77 @@
   .srow .tt { flex: none; width: 30px; font-size: 12px; color: var(--text-secondary);
               font-variant-numeric: tabular-nums; text-align: right; }
   .note { font-size: 12.5px; color: var(--text-muted); margin-top: 10px; line-height: 1.45; }
+  /* рекрутинг продаж и HR-свод */
+  .rk { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px 18px; }
+  .rk .l { font-size: 12px; color: var(--text-secondary); margin-bottom: 3px; }
+  .rk .v { font-size: 26px; font-weight: 650; line-height: 1.1; font-variant-numeric: tabular-nums; }
+  .rk .v small { font-size: 13px; font-weight: 400; color: var(--text-muted); }
+  .rk .v .pct { font-size: 13px; font-weight: 650; margin-left: 4px; }
+  .rk .s { font-size: 11.5px; color: var(--text-muted); margin-top: 4px; line-height: 1.35; }
+  .meter { height: 6px; border-radius: 3px; position: relative; margin-top: 6px; }
+  .meter i { position: absolute; inset: 0 auto 0 0; border-radius: 3px; min-width: 2px; }
+  .meter b { position: absolute; top: -2px; bottom: -2px; width: 2px; background: var(--text-primary); opacity: .5; }
+  .fn { display: grid; gap: 4px; margin-top: 4px; }
+  .fn .r { display: grid; grid-template-columns: 170px minmax(0, 1fr) 48px; gap: 10px; align-items: center; font-size: 13px; }
+  .fn .fb { height: 20px; border-radius: 5px; background: color-mix(in srgb, var(--series-1) 14%, transparent); position: relative; }
+  .fn .fb i { position: absolute; inset: 0 auto 0 0; border-radius: 5px; background: var(--series-1); min-width: 2px; }
+  .fn .n { font-weight: 650; text-align: right; font-variant-numeric: tabular-nums; }
+  .fn .cr { grid-column: 2 / 4; font-size: 11.5px; color: var(--text-muted); margin-bottom: 2px; }
+  .two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 14px; align-items: start; }
+  table.hr tr.city td { color: var(--text-secondary); font-size: 12.5px; }
+  table.hr tr.city td:first-child { padding-left: 22px; }
+  @media (max-width: 720px) {
+    body { padding: 16px 12px 40px; }
+    .card { padding: 14px 14px 12px; }
+    .rk { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .fn .r { grid-template-columns: 118px minmax(0, 1fr) 38px; font-size: 12px; }
+    .two { grid-template-columns: minmax(0, 1fr); }
+  }
 </style>
 </head>
 <body>
 <div class="wrap">
   <h1><span class="dot"></span>HR-отдел · Factum Auto</h1>
   <div class="sub" id="sub">Найм и состав команды</div>
+
+  <h2 style="margin-top:14px" id="rec">Рекрутинг продажи · <span id="rc-period">текущий месяц</span></h2>
+  <section class="card">
+    <div class="rk">
+      <div><div class="l">Выходы на обучение</div><div class="v" id="rc-out">—</div><div id="rc-out-m"></div><div class="s" id="rc-out-s"></div></div>
+      <div><div class="l">Первые контакты (отклики)</div><div class="v" id="rc-resp">—</div><div id="rc-resp-m"></div><div class="s" id="rc-resp-s"></div></div>
+      <div><div class="l">В обучении сейчас</div><div class="v" id="rc-tr">—</div><div class="s" id="rc-tr-s"></div></div>
+      <div><div class="l">Передано с экзаменом и депозитом</div><div class="v">—</div><div class="s">новички месяца, сдали экзамен и дали первый депозит · источник отдела обучения ещё не подключён</div></div>
+    </div>
+  </section>
+  <section class="card">
+    <div class="fn" id="rc-funnel"><span class="muted" style="font-size:13px">Загрузка…</span></div>
+    <div class="note" id="rc-fnote"></div>
+  </section>
+  <section class="card">
+    <div class="scroll" id="rc-table"></div>
+    <div class="note" id="rc-tnote"></div>
+  </section>
+
+  <div class="two">
+    <div>
+      <h2>Административные вакансии</h2>
+      <section class="card">
+        <div class="scroll" id="vac-table"><span class="muted" style="font-size:13px">Загрузка…</span></div>
+        <div class="note" id="vac-note"></div>
+      </section>
+    </div>
+    <div>
+      <h2>Численность</h2>
+      <section class="card">
+        <div class="rk" style="grid-template-columns:repeat(2,minmax(0,1fr))">
+          <div><div class="l">Компания</div><div class="v" id="st-staff">—</div><div class="s">активные сотрудники в Битрикс24</div></div>
+          <div><div class="l">Менеджеры продаж</div><div class="v" id="st-mgr">—</div><div class="s" id="st-mgr-s">HR Битрикс24</div></div>
+          <div><div class="l">В обучении</div><div class="v" id="st-tr">—</div><div class="s">воронка «Рекрутинг»</div></div>
+          <div><div class="l">На испытательном</div><div class="v" id="st-probe">—</div><div class="s">воронка «Рекрутинг»</div></div>
+        </div>
+      </section>
+    </div>
+  </div>
 
   <h2 style="margin-top:14px" id="h-top">Найм менеджеров · план/факт</h2>
   <section class="card">
@@ -381,7 +446,61 @@ window.__gvHist = t => {
 };
 gvLoad('Лист7', '__gvHR', 'A1:I80');
 gvLoad('Лист8', '__gvHist', 'A1:C400');
+
+// ===== Рекрутинг продаж и HR-свод (rec.js) =====
+const $r = id => document.getElementById(id);
+let REC_MP = 0;
+(function () { // темп месяца по рабочим дням — как на «Приборах»
+  const d = new Date(), y = d.getFullYear(), m = d.getMonth(), dim = new Date(y, m + 1, 0).getDate(); let tot = 0, done = 0;
+  for (let i = 1; i <= dim; i++) { const w = new Date(y, m, i).getDay(); if (w >= 1 && w <= 5) { tot++; if (i <= d.getDate()) done++; } }
+  REC_MP = tot ? Math.round(done / tot * 100) : 0;
+})();
+function recKpi(idV, idM, fact, plan) {
+  if (fact == null) return null;
+  if (!plan) { $r(idV).textContent = fact; return null; }
+  const p = Math.round(fact / plan * 100), r = REC_MP ? p / REC_MP : null;
+  const c = r == null ? 'var(--text-muted)' : (r >= 0.9 ? 'var(--good)' : (r >= 0.6 ? 'var(--warn)' : 'var(--bad)'));
+  $r(idV).innerHTML = `${fact} <small>/ ${plan}</small><span class="pct" style="color:${c}">${p}%</span>`;
+  $r(idM).innerHTML = `<div class="meter" style="background:color-mix(in srgb, ${c} 16%, var(--surface-1))"><i style="width:${Math.min(100, p)}%;background:${c}"></i><b style="left:${Math.min(99, REC_MP)}%"></b></div>`;
+  return p;
+}
+window.onRecData = R => {
+  const T = R.total, dash = v => v == null ? '—' : v, pc = v => v == null ? '—' : v + '%';
+  if (R.period) $r('rc-period').textContent = R.period.toLowerCase();
+  if (T) {
+    const p = recKpi('rc-out', 'rc-out-m', T.out, T.outPlan);
+    if (p != null) { const d = p - REC_MP; $r('rc-out-s').textContent = d >= 0 ? 'в темпе месяца (' + REC_MP + '%)' : 'отстаём от темпа месяца на ' + (-d) + ' п.п.'; }
+    if (T.respPlan) recKpi('rc-resp', 'rc-resp-m', T.resp, T.respPlan); else if (T.resp != null) $r('rc-resp').innerHTML = T.resp + ' <small>/ план с января</small>';
+    $r('rc-resp-s').textContent = T.crAll != null ? 'конверсия отклик → выход ' + T.crAll + '%' : '';
+    const steps = [['Отклики (первый контакт)', T.resp], ['Собеседование с HR', T.hrInt], ['С руководителем', T.bossInt], ['Оффер', T.offer], ['Выход на обучение', T.out]];
+    const top = Math.max(1, T.resp || 0);
+    $r('rc-funnel').innerHTML = steps.map((s, i) => {
+      const prev = i ? steps[i - 1][1] : null;
+      const cr = (i && prev) ? `<div class="r"><span></span><span class="cr">↓ ${Math.round((s[1] || 0) / prev * 100)}% от предыдущего шага</span></div>` : '';
+      return cr + `<div class="r"><span>${s[0]}</span><span class="fb"><i style="width:${Math.min(100, (s[1] || 0) / top * 100)}%"></i></span><span class="n">${dash(s[1])}</span></div>`;
+    }).join('');
+    $r('rc-fnote').innerHTML = `Отказов за период: кандидат <b>${dash(T.refCand)}</b> · компания <b>${dash(T.refComp)}</b> · в среднем до выхода <b>${dash(T.days)} дн.</b> · зависших сделок <b>${dash(T.stuck)}</b> · в работе сейчас <b>${dash(T.inWork)}</b>` +
+      (R.updated ? ` · «Рекрутеры_отчет», обновлено ${esc(R.updated)}` : '');
+    const row = (o, cls) => `<tr class="${cls}"><td>${esc(o.name)}</td><td>${dash(o.resp)}</td><td>${dash(o.hrInt)}</td><td>${dash(o.bossInt)}</td><td>${dash(o.offer)}</td><td>${o.outPlan ? o.outPlan : '—'} / ${dash(o.out)}</td><td>${pc(o.crAll)}</td><td>${dash(o.stuck)}</td></tr>`;
+    $r('rc-table').innerHTML = `<table class="hr" style="min-width:560px"><thead><tr><th>Рекрутер · город</th><th>Отклики</th><th>Собес. HR</th><th>Собес. рук.</th><th>Офферы</th><th>Выходы план / факт</th><th>Отклик → выход</th><th>Зависшие</th></tr></thead><tbody>` +
+      R.recs.map(o => row(o, '') + o.cities.map(c => row(c, 'city')).join('')).join('') + row(Object.assign({}, T, { name: 'Итого' }), 'total') + '</tbody></table>';
+    $r('rc-tnote').textContent = '«Отклик» — карточка кандидата, созданная в воронке «Рекрутинг» Битрикс24; «выход» — кандидат взят на обучение. План по откликам появится с января.';
+  }
+  const tr = R.training();
+  if (tr) {
+    $r('rc-tr').textContent = tr.total; $r('rc-tr-s').textContent = `ждут старта ${tr.wait} · учатся ${tr.study}`;
+    $r('st-tr').textContent = tr.total; $r('st-probe').textContent = tr.probe;
+  }
+  if (R.hr) {
+    if (R.hr.staff != null) $r('st-staff').textContent = R.hr.staff;
+    $r('vac-table').innerHTML = '<table class="hr"><tbody>' + R.hr.vac.map(v => `<tr><td>${esc(v.name)}</td><td><b>${v.n}</b></td></tr>`).join('') + '</tbody></table>';
+    $r('vac-note').textContent = 'Открытые задачи проекта вакансий в Битрикс24 по стадиям' + (R.hr.updated ? ', срез ' + R.hr.updated : '') + '. План «закрыть за месяц» и шкала — с января.';
+  }
+};
+window.__gvH8b = t => { try { const rows = gvRows(t).filter(r => r[0] !== '' && r[1] !== ''); if (!rows.length) return; const L = rows[rows.length - 1]; $r('st-mgr').textContent = num(L[1]); if (num(L[2]) != null) $r('st-mgr-s').textContent = 'работают 30+ дней · всего с новичками ' + num(L[2]); } catch (e) { console.log(e); } };
+gvLoad('Лист8', '__gvH8b', 'A1:C400');
 </script>
+<script src="rec.js"></script>
 <script src="nav.js"></script>
 </body>
 </html>
