@@ -781,7 +781,7 @@ function fnGroup(days, gran) {
     else if (gran === 'm') { key = r.d.slice(0, 7); label = MON3[d.getMonth()]; }
     else if (gran === 'q') { const qn = Math.floor(d.getMonth() / 3) + 1; key = d.getFullYear() + '-Q' + qn; label = qn + ' кв. ' + d.getFullYear(); }
     else { key = r.d; label = r.d.slice(8, 10) + '.' + r.d.slice(5, 7); }
-    if (!g.has(key)) { const o = { key, label, amS: 0, amN: 0, last: r.d }; FN_KEYS.forEach(k => o[k] = 0); g.set(key, o); }
+    if (!g.has(key)) { const o = { key, label, amS: 0, amN: 0, last: r.d, first: r.d }; FN_KEYS.forEach(k => o[k] = 0); g.set(key, o); }
     const o = g.get(key); FN_KEYS.forEach(k => o[k] += r[k] || 0); if (r.am > 0 && (gran === 'd' || (d.getDay() >= 1 && d.getDay() <= 5))) { o.amS += r.am; o.amN++; } if (r.d > o.last) o.last = r.d;
   }
   return [...g.values()].map(o => ({ ...o, am: o.amN ? o.amS / o.amN : 0 })).sort((a, b) => a.key < b.key ? -1 : 1);
@@ -795,7 +795,7 @@ function fnChart(items, perMgr) {
   const x = i => padL + inset + (n === 1 ? (plotW - 2 * inset) / 2 : i / (n - 1) * (plotW - 2 * inset));
   const slot = n > 1 ? (plotW - 2 * inset) / (n - 1) : plotW;
   const val = (o, k, kM) => perMgr ? (o.am > 0 ? o[kM] / o.am : null) : o[k];
-  const S = FN_SER.map(([k, kM, c, t]) => ({ c, t, v: items.map(o => val(o, k, kM)) }));
+  const S = FN_SER.map(([k, kM, c, t]) => ({ c, t, v: items.map(o => (k !== 'l' && FN.turnMax && o.first > FN.turnMax) ? null : val(o, k, kM)) }));
   const D = items.map(o => val(o, 'dep', 'dep'));
   const maxL = Math.max(1, ...S.flatMap(s => s.v).filter(v => v != null)), maxD = Math.max(1, ...D.filter(v => v != null));
   const yL = v => baseY - v / maxL * plotH;
@@ -832,10 +832,10 @@ function renderFunnel() {
   const perMgr = FN.mode === 'pm';
   const daily = fnDaily();
   const scopeName = document.getElementById('fn-scope').selectedOptions[0]?.textContent || '';
-  const [from, to] = fnRange();
+  const [from, to] = fnRange(); const y0 = new Date(); y0.setDate(y0.getDate() - 3);
   const items = fnGroup(daily.filter(r => r.d >= from && r.d <= to), FN.gran);
   const gName = { d: 'По дням', w: 'По неделям', m: 'По месяцам' }[FN.gran];
-  document.getElementById('fn-title').textContent = `${gName} · ${scopeName} · ${from.slice(8, 10)}.${from.slice(5, 7)}–${to.slice(8, 10)}.${to.slice(5, 7)}` + (perMgr ? ' · на одного менеджера с лидами' : '');
+  document.getElementById('fn-title').textContent = `${gName} · ${scopeName} · ${from.slice(8, 10)}.${from.slice(5, 7)}–${to.slice(8, 10)}.${to.slice(5, 7)}` + (perMgr ? ' · на одного менеджера с лидами' : '') + (FN.turnMax && FN.turnMax < fnDateStr(y0) ? ` · история стадий пока загружена до ${FN.turnMax.slice(8, 10)}.${FN.turnMax.slice(5, 7)}, догружается` : '');
   document.getElementById('fn-chart').innerHTML = fnChart(items, perMgr);
   // сравнение дня
   const byD = new Map(daily.map(r => [r.d, r]));
@@ -898,6 +898,7 @@ window.__gvF23 = t => { // Лист23: оборот воронки по дням
   try {
     FN.turn = gvRows(t).map(r => ({ d: dstr(r[0]), id: String(r[1]), c: String(r[3] || ''), p: num2(num(r[4])), np: num2(num(r[5])), q: num2(num(r[6])), w2: num2(num(r[7])), am: num2(num(r[10])),
       pM: num2(num(r[11])), qM: num2(num(r[12])), wM: num2(num(r[13])), dM: num2(num(r[15])) })).filter(r => /^\d{4}-\d{2}-\d{2}$/.test(r.d));
+    FN.turnMax = FN.turn.reduce((m, r) => r.d > m ? r.d : m, '');
     renderFunnel();
   } catch (e) { console.log(e); }
 };
