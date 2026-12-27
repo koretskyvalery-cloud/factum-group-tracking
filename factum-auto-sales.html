@@ -85,6 +85,26 @@
   .dep tr.deptrow.show { display: table-row; }
   .dep tr.deptrow td:first-child { padding-left: 30px; color: var(--text-secondary); }
   .dep tr.total td { font-weight: 750; border-top: 2px solid var(--baseline); }
+  [hidden] { display: none !important; }
+  .seg { display: inline-flex; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; margin-bottom: 12px; }
+  .seg button { font: inherit; font-size: 13px; font-weight: 600; padding: 7px 15px; border: 0; background: transparent; color: var(--text-secondary); cursor: pointer; }
+  .seg button.on { background: var(--series-1); color: #fff; }
+  table.coh { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 700px; }
+  .coh th { text-align: right; font-size: 11px; color: var(--text-muted); font-weight: 600; padding: 6px 8px; border-bottom: 1px solid var(--grid); white-space: nowrap; }
+  .coh td { text-align: right; padding: 7px 8px; border-bottom: 1px solid var(--grid); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .coh th:first-child, .coh td:first-child { text-align: left; }
+  .coh tr:last-child td { border-bottom: none; }
+  .coh td small { color: var(--text-muted); font-size: 11px; margin-left: 3px; }
+  .age { font-size: 10.5px; font-weight: 600; border-radius: 999px; padding: 1px 7px; margin-left: 6px; background: color-mix(in srgb, var(--text-muted) 16%, transparent); color: var(--text-secondary); }
+  .age.young { background: color-mix(in srgb, var(--series-2) 16%, transparent); color: var(--series-2); }
+  .stk { display: flex; height: 14px; border-radius: 4px; overflow: hidden; min-width: 150px; }
+  .stk i { display: block; height: 100%; }
+  .pm { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 14px 16px; margin-bottom: 12px; }
+  .pm .l { font-size: 11.5px; color: var(--text-secondary); margin-bottom: 2px; }
+  .pm .v { font-size: 24px; font-weight: 650; line-height: 1.1; font-variant-numeric: tabular-nums; }
+  .pm .d { font-size: 11.5px; margin-top: 3px; font-weight: 600; color: var(--text-muted); }
+  .pm .d.up { color: var(--series-3); } .pm .d.down { color: var(--bad); }
+  @media (max-width: 720px) { .pm { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   /* Телефон: графики рисуются в собственной ширине (читаемый шрифт), широкие — листаются вбок; таблица не вылезает из карточки */
   #dept-table { overflow-x: auto; -webkit-overflow-scrolling: touch; }
   @media (max-width: 720px) {
@@ -194,20 +214,39 @@
     <div class="note">Страна сделки — по региону ответственного менеджера в структуре Битрикс24 («Прочие» — пресейл и сотрудники вне региональных отделов). Исходы считаются по движению сделок между срезами (каждые полчаса): ушла на «Депозит» и дальше — «→ депозит», в «Deal lost»/«Отложено» — «→ закрыто», вернулась на «MQL»/«Call» и раньше — «→ в холод». Учёт по Битрикс24 — с 27.09.2026; до этого на графике — архив amoCRM (Украина, Молдова, Казахстан, Грузия).</div>
   </section>
 
-  <h2>Лиды → MQL+SQL → депозиты</h2>
+  <h2>Лиды → обработаны → MQL → тёплые → депозиты</h2>
   <section class="card">
+    <div class="seg" id="fn-view"><button class="on" data-v="t">Оборот воронки</button><button data-v="c">Судьба созданных</button></div>
     <div class="fn-controls">
       <select id="fn-scope" class="fn-select"><option value="ALL">Весь отдел продаж (без пресейла)</option></select>
       <div class="tabs" id="fn-mode" style="margin:0"><button class="on" data-v="tot">Всего</button><button data-v="pm">На менеджера</button></div>
-      <div class="tabs" id="fn-gran" style="margin:0"><button class="on" data-v="d">День</button><button data-v="w">Неделя</button><button data-v="m">Месяц</button></div>
-      <div class="tabs" id="fn-per" style="margin:0"><button class="on" data-v="7">7 дней</button><button data-v="30">Месяц</button><button data-v="60">2 мес</button><button data-v="90">3 мес</button><button data-v="c">Свои даты</button></div>
+      <div class="tabs" id="fn-gran" style="margin:0"><button data-v="d">День</button><button class="on" data-v="w">Неделя</button><button data-v="m">Месяц</button></div>
+      <div class="tabs" id="fn-per" style="margin:0"><button data-v="7">7 дней</button><button class="on" data-v="30">Месяц</button><button data-v="60">2 мес</button><button data-v="90">3 мес</button><button data-v="c">Свои даты</button></div>
       <span id="fn-custom" hidden><input type="date" id="fn-from" class="fn-date"> — <input type="date" id="fn-to" class="fn-date"></span>
+      <div class="tabs" id="fn-age" style="margin:0" hidden><button class="on" data-v="0">Сейчас</button><button data-v="7">Через 7 дней</button><button data-v="14">Через 14 дней</button><button data-v="30">Через 30 дней</button></div>
     </div>
-    <div class="chart-title" id="fn-title">Загрузка…</div>
-    <div class="chart" id="fn-chart"></div>
-    <div class="chart-title" style="margin-top:14px">Сравнение дня</div>
-    <div class="dept-mini" id="fn-cmp"></div>
-    <div class="note" id="fn-note">Лид — сделка, созданная в стадии «New Lead» воронки продаж Битрикс24 (возвраты из базы не считаются). MQL+SQL — сколько сделок в стадиях «MQL — тёплый» и «SQL — горячий» на конец дня. Депозиты — сделки, перешедшие в стадию «Депозит» за день. «На менеджера» — делим на численность отдела в этот день (учётки Битрикс24). По дням данные есть с 29.09.2026 (переход в Битрикс24); режим «Месяц» берёт август–октябрь из «Менеджеры отчет» (лиды, депозиты взятые, менеджеры с депозитами). Пунктир — та же серия неделей раньше, день недели в день недели.</div>
+    <div id="fn-turn">
+      <div class="chart-title" id="fn-title">Загрузка…</div>
+      <div class="chart" id="fn-chart"></div>
+      <div class="chart-title" style="margin-top:14px">Сравнение дня</div>
+      <div class="dept-mini" id="fn-cmp"></div>
+      <div class="note">Оборот — всё, что произошло за период, независимо от того, когда лид создан. Лид — сделка, созданная в стадии «New Lead» воронки продаж Битрикс24 (возвраты из базы не считаются). Обработан — лид впервые вышел из «New Lead» в рабочую стадию («Call/Message» и дальше). В MQL — впервые переведён в стадию «MQL». В тёплые — впервые переведён в «MQL — тёплый» или «SQL — горячий». Депозиты — сделки, перешедшие в стадию «Депозит» за день. Каждая сделка считается в каждом шаге один раз. «На менеджера» — делим на число менеджеров с лидами в этот день, без руководителей. Данные — история стадий Битрикс24, с 29.09.2026, обновляются раз в полчаса.</div>
+    </div>
+    <div id="fn-coh" hidden>
+      <div class="chart-title" id="fc-title">Загрузка…</div>
+      <div id="fc-legend" style="margin-bottom:8px"></div>
+      <div class="scroll" style="overflow-x:auto" id="fc-table"></div>
+      <div class="note">Судьба созданных — берём лиды, созданные в неделю, и смотрим, что стало именно с ними; цифры растут задним числом, пока лиды дозревают. «Дошли до MQL» — побывали в «MQL» или дальше; «до тёплых» — в «MQL — тёплый» или «SQL — горячий». «Закрыт без обработки» — закрыт, отложен или возвращён в базу прямо из «New Lead». Метка у недели — сколько дней прошло с её конца. «Через 7 / 14 / 30 дней» сравнивает недели на одинаковом сроке: считается только то, что случилось с лидом за это число дней после создания; недели, которым срок ещё не вышел, показаны прочерком. Отдел лида — по текущему ответственному.</div>
+    </div>
+  </section>
+
+  <h2>На одного менеджера · глубина результата</h2>
+  <section class="card">
+    <div class="tabs" id="pm-gran"><button data-v="d">День к дню</button><button class="on" data-v="w">Неделя к неделе</button><button data-v="m">Месяц к месяцу</button><button data-v="q">Квартал к кварталу</button></div>
+    <div class="chart-title" id="pm-title">Загрузка…</div>
+    <div class="pm" id="pm-kpi"></div>
+    <div style="overflow-x:auto" id="pm-table"></div>
+    <div class="note">Весь отдел продаж без пресейла. «Менеджер с лидами» — ответственный, по сделкам которого в этот день были переходы между стадиями; руководители отделов и их сделки не учитываются. За период берётся среднее число таких менеджеров в рабочий день. Обработано, MQL, тёплые — из истории стадий Битрикс24; депозиты — переходы в стадию «Депозит»; покупки — «Список покупок» без B2B и релистов. Если общий результат упал, а на человека остался прежним — стало меньше людей, а не хуже работа.</div>
   </section>
 
   <h2>Дела · Битрикс24</h2>
@@ -684,7 +723,7 @@ document.getElementById('wm-tabs').addEventListener('click', e => {
   const b = e.target.closest('button'); if (b) renderWarm(b.dataset.mode);
 });
 // ===== Лиды → MQL+SQL → депозиты (Лист18: Дата | ОтделID | Отдел | Страна | Лиды | MQL+SQL на конец дня | Депозиты | Менеджеров) =====
-const FN = { rows: [], scope: 'ALL', mode: 'tot', gran: 'd', per: '7', from: null, to: null };
+const FN = { rows: [], turn: [], coh: [], scope: 'ALL', mode: 'tot', gran: 'w', per: '30', from: null, to: null, view: 't', age: '0', pmg: 'w' };
 const FN_C = { UA: 'Украина', MD: 'Молдова', PL: 'Польша', GE: 'Грузия', AM: 'Армения', PS: 'Пресейл', LG: 'Лидогенерация', XX: 'Прочие' };
 const FN_SALES = ['UA', 'MD', 'PL', 'GE', 'AM'];
 function numF(v) { if (typeof v === 'number') return v; const s = String(v).trim().replace(/\s/g, '').replace(',', '.'); if (!s) return null; const f = parseFloat(s); return isNaN(f) ? null : f; }
@@ -709,30 +748,19 @@ window.__gvF18 = t => {
     renderFunnel();
   } catch (e) { console.log(e); }
 };
-function fnInScope(r) {
-  const s = FN.scope;
+function fnInScope(r, sc) {
+  const s = sc || FN.scope;
   if (s === 'ALL') return FN_SALES.includes(r.c);
   if (s.startsWith('C:')) return r.c === s.slice(2);
   if (s.startsWith('D:')) return r.id === s.slice(2);
   return false;
 }
-// суммы по дням в выбранном охвате: { d → {l, w|null, dep, m} }
-function fnDaily() {
+// суммы по дням в выбранном охвате: лиды и депозиты — Лист18, оборот воронки и менеджеры с лидами — Лист23
+function fnDaily(sc) {
   const by = new Map();
-  for (const r of FN.rows) {
-    if (!fnInScope(r)) continue;
-    if (!by.has(r.d)) by.set(r.d, { d: r.d, l: 0, w: null, dep: 0, m: 0 });
-    const o = by.get(r.d); o.l += r.l; o.dep += r.dep; o.m += r.m;
-    if (typeof r.w === 'number') o.w = (o.w || 0) + r.w;
-  }
-  // MQL+SQL по странам/всему отделу до появления снимков по отделам — из Лист16 (Битрикс24, с 27.09)
-  const bx = window.WBX || [];
-  const idx = { UA: 0, MD: 1, PL: 2, GE: 3, AM: 4 };
-  for (const b of bx) {
-    const o = by.get(b.d); if (!o || typeof o.w === 'number') continue;
-    if (FN.scope === 'ALL') o.w = b.c.slice(0, 5).reduce((s, v) => s + v, 0);
-    else if (FN.scope.startsWith('C:')) o.w = b.c[idx[FN.scope.slice(2)]] ?? null;
-  }
+  const get = d => { if (!by.has(d)) by.set(d, { d, l: 0, dep: 0, m: 0, p: 0, np: 0, q: 0, w2: 0, am: 0, pM: 0, qM: 0, wM: 0, dM: 0 }); return by.get(d); };
+  for (const r of FN.rows) { if (!fnInScope(r, sc)) continue; const o = get(r.d); o.l += r.l; o.dep += r.dep; o.m += r.m; }
+  for (const r of FN.turn) { if (!fnInScope(r, sc)) continue; const o = get(r.d); o.p += r.p; o.np += r.np; o.q += r.q; o.w2 += r.w2; o.am += r.am; o.pM += r.pM; o.qM += r.qM; o.wM += r.wM; o.dM += r.dM; }
   return [...by.values()].sort((a, b) => a.d < b.d ? -1 : 1);
 }
 function fnDateStr(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
@@ -743,105 +771,72 @@ function fnRange() {
   const d = new Date(); d.setDate(d.getDate() - (n - 1));
   return [fnDateStr(d), today];
 }
-function fnMonthly() { // режим «Месяц»: из «Менеджеры отчет» (Лист1) для всего отдела / страны; по отделам — из Битрикс24
-  const F = window.LF, out = [];
-  const head = deptHead(F);
-  const col = (() => {
-    if (!F) return -1;
-    if (FN.scope === 'ALL') return head.findIndex(h => String(h).trim() === 'ВСЕГО');
-    if (FN.scope.startsWith('C:')) return head.findIndex(h => String(h).trim().toUpperCase() === 'ИТОГО ' + FN.scope.slice(2));
-    return -1;
-  })();
-  const cm = new Date().getMonth() + 1;
-  if (col >= 0) {
-    for (let m = 1; m <= cm; m++) {
-      const R = F.rowsM[m]; if (!R) continue;
-      const g = R.dep ? num(R.dep[col]) : null; // «Депозиты» (взятые)
-      const l = R.leads ? num(R.leads[col]) : null, mg = R.mgr ? num(R.mgr[col]) : null;
-      out.push({ key: String(m).padStart(2, '0'), label: MON3[m - 1], l: l ?? 0, dep: g ?? 0, m: mg ?? 0, w: null, src: 'report' });
-    }
-  } else {
-    const by = new Map();
-    for (const r of fnDaily()) { const k = r.d.slice(5, 7); if (!by.has(k)) by.set(k, { key: k, label: MON3[+k - 1], l: 0, dep: 0, m: 0, n: 0, w: null }); const o = by.get(k); o.l += r.l; o.dep += r.dep; o.m += r.m; o.n++; if (typeof r.w === 'number') o.w = r.w; }
-    for (const o of by.values()) { o.m = o.n ? Math.round(o.m / o.n) : 0; out.push(o); }
-  }
-  // MQL+SQL на конец месяца — из дневных данных, если есть
-  const daily = fnDaily();
-  for (const o of out) { const last = daily.filter(r => r.d.slice(5, 7) === o.key && typeof r.w === 'number').pop(); if (last) o.w = last.w; }
-  return out;
-}
-function fnWeekly(days) {
+const FN_KEYS = ['l', 'dep', 'p', 'np', 'q', 'w2', 'pM', 'qM', 'wM', 'dM', 'buy'];
+// группировка дней в периоды: d — день, w — неделя (пн–вс), m — месяц, q — квартал; am — среднее число менеджеров с лидами в день
+function fnGroup(days, gran) {
   const g = new Map();
   for (const r of days) {
-    const d = new Date(r.d + 'T12:00:00'); const mon = new Date(d); mon.setDate(d.getDate() - ((d.getDay() + 6) % 7));
-    const key = fnDateStr(mon); const sun = new Date(mon); sun.setDate(mon.getDate() + 6);
-    if (!g.has(key)) g.set(key, { key, label: mon.getDate() + '.' + String(mon.getMonth() + 1).padStart(2, '0') + '–' + sun.getDate() + '.' + String(sun.getMonth() + 1).padStart(2, '0'), l: 0, dep: 0, m: 0, n: 0, w: null });
-    const o = g.get(key); o.l += r.l; o.dep += r.dep; o.m += r.m; o.n++; if (typeof r.w === 'number') o.w = r.w;
+    const d = new Date(r.d + 'T12:00:00'); let key, label;
+    if (gran === 'w') { const mon = new Date(d); mon.setDate(d.getDate() - ((d.getDay() + 6) % 7)); const sun = new Date(mon); sun.setDate(mon.getDate() + 6); key = fnDateStr(mon); label = mon.getDate() + '.' + String(mon.getMonth() + 1).padStart(2, '0') + '–' + sun.getDate() + '.' + String(sun.getMonth() + 1).padStart(2, '0'); }
+    else if (gran === 'm') { key = r.d.slice(0, 7); label = MON3[d.getMonth()]; }
+    else if (gran === 'q') { const qn = Math.floor(d.getMonth() / 3) + 1; key = d.getFullYear() + '-Q' + qn; label = qn + ' кв. ' + d.getFullYear(); }
+    else { key = r.d; label = r.d.slice(8, 10) + '.' + r.d.slice(5, 7); }
+    if (!g.has(key)) { const o = { key, label, amS: 0, amN: 0, last: r.d }; FN_KEYS.forEach(k => o[k] = 0); g.set(key, o); }
+    const o = g.get(key); FN_KEYS.forEach(k => o[k] += r[k] || 0); if (r.am > 0 && (gran === 'd' || (d.getDay() >= 1 && d.getDay() <= 5))) { o.amS += r.am; o.amN++; } if (r.d > o.last) o.last = r.d;
   }
-  return [...g.values()].map(o => ({ ...o, m: o.n ? o.m / o.n : 0 }));
+  return [...g.values()].map(o => ({ ...o, am: o.amN ? o.amS / o.amN : 0 })).sort((a, b) => a.key < b.key ? -1 : 1);
 }
-function fnChart(items, prev, perMgr, stockRight) {
-  const W = MOB ? 400 : 900, H = 260, padL = 40, padR = 46, padT = 18, padB = 24;
+const FN_SER = [['l', 'l', 'var(--series-3)', 'Лиды созданы'], ['p', 'pM', '#0f8f8f', 'Лиды обработаны'], ['q', 'qM', 'var(--series-2)', 'Переведено в MQL'], ['w2', 'wM', '#b4530f', 'Переведено в тёплые']];
+function fnChart(items, perMgr) {
+  const W = MOB ? 400 : 900, H = 270, padL = 40, padR = 46, padT = 20, padB = 24;
   const plotW = W - padL - padR, plotH = H - padT - padB, baseY = padT + plotH;
   const n = items.length; if (!n) return '<span class="muted" style="font-size:13px">Нет данных за период</span>';
   const inset = 24;
   const x = i => padL + inset + (n === 1 ? (plotW - 2 * inset) / 2 : i / (n - 1) * (plotW - 2 * inset));
   const slot = n > 1 ? (plotW - 2 * inset) / (n - 1) : plotW;
-  const val = (v, m) => (v == null) ? null : (perMgr ? (m > 0 ? v / m : null) : v);
-  const L = items.map(o => val(o.l, o.m)), Wv = items.map(o => val(o.w, o.m)), D = items.map(o => val(o.dep, o.m));
-  const PL = prev ? prev.map(o => val(o.l, o.m)) : [], PW = prev ? prev.map(o => val(o.w, o.m)) : [];
-  const maxL = Math.max(1, ...[...L, ...PL, ...(stockRight ? [] : [...Wv, ...PW])].filter(v => v != null));
-  const maxD = Math.max(1, ...[...D, ...(stockRight ? Wv : [])].filter(v => v != null));
-  const yL = v => baseY - v / maxL * plotH, yD = v => baseY - v / maxD * plotH;
-  const yW = stockRight ? yD : yL;
+  const val = (o, k, kM) => perMgr ? (o.am > 0 ? o[kM] / o.am : null) : o[k];
+  const S = FN_SER.map(([k, kM, c, t]) => ({ c, t, v: items.map(o => val(o, k, kM)) }));
+  const D = items.map(o => val(o, 'dep', 'dep'));
+  const maxL = Math.max(1, ...S.flatMap(s => s.v).filter(v => v != null)), maxD = Math.max(1, ...D.filter(v => v != null));
+  const yL = v => baseY - v / maxL * plotH;
   const fmt = v => perMgr ? (Math.round(v * 10) / 10).toString().replace('.', ',') : Math.round(v);
   let out = `<line x1="${padL}" y1="${baseY}" x2="${W - padR}" y2="${baseY}" stroke="var(--baseline)"/>`;
-  // сетка и оси
   for (let k = 1; k <= 3; k++) {
     const yy = baseY - k / 3 * plotH;
     out += `<line x1="${padL}" y1="${yy}" x2="${W - padR}" y2="${yy}" stroke="var(--grid)" stroke-dasharray="2 4"/>`;
     out += `<text x="${padL - 6}" y="${yy + 4}" text-anchor="end" font-size="10" fill="var(--text-muted)">${fmt(maxL * k / 3)}</text>`;
     out += `<text x="${W - padR + 6}" y="${yy + 4}" font-size="10" fill="var(--series-1)">${fmt(maxD * k / 3)}</text>`;
   }
-  // депозиты — столбики (правая шкала)
-  const bw = Math.max(6, Math.min(28, slot * 0.45));
-  D.forEach((v, i) => { if (v == null) return; const h = v / maxD * plotH; out += `<rect x="${x(i) - bw / 2}" y="${baseY - h}" width="${bw}" height="${h}" rx="3" fill="var(--series-1)" opacity="0.6"><title>Депозиты: ${fmt(v)}</title></rect>`; if (v > 0) out += `<text x="${x(i)}" y="${baseY - h - 4}" text-anchor="middle" font-size="10" fill="var(--series-1)">${fmt(v)}</text>`; });
-  const line = (arr, color, dash, width) => { const pts = arr.map((v, i) => v == null ? null : [x(i), yL(v)]).filter(Boolean); if (pts.length < 2) return ''; return `<polyline fill="none" stroke="${color}" stroke-width="${width}" ${dash ? 'stroke-dasharray="5 5" opacity="0.7"' : ''} stroke-linejoin="round" points="${pts.map(p => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' ')}"/>`; };
-  const lineW = (arr, dash, width) => { const pts = arr.map((v, i) => v == null ? null : [x(i), yW(v)]).filter(Boolean); if (pts.length < 2) return ''; return `<polyline fill="none" stroke="var(--series-2)" stroke-width="${width}" ${dash ? 'stroke-dasharray="5 5" opacity="0.7"' : ''} stroke-linejoin="round" points="${pts.map(p => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' ')}"/>`; };
-  out += line(PL, 'var(--series-3)', true, 1.6) + lineW(PW, true, 1.6);
-  out += line(L, 'var(--series-3)', false, 2.6) + lineW(Wv, false, 2.6);
-  L.forEach((v, i) => { if (v == null) return; out += `<circle cx="${x(i)}" cy="${yL(v)}" r="3" fill="var(--series-3)"/>`; if (n <= 16) out += `<text x="${x(i)}" y="${yL(v) - 7}" text-anchor="middle" font-size="10" font-weight="650" fill="var(--series-3)">${fmt(v)}</text>`; });
-  Wv.forEach((v, i) => { if (v == null) return; out += `<circle cx="${x(i)}" cy="${yW(v)}" r="3" fill="var(--series-2)"/>`; if (n <= 16) out += `<text x="${x(i)}" y="${yW(v) + 14}" text-anchor="middle" font-size="10" font-weight="650" fill="var(--series-2)">${fmt(v)}</text>`; });
-  const step = Math.ceil(n / 14);
+  const bw = Math.max(6, Math.min(28, slot * 0.45)), lbl = n <= (MOB ? 6 : 14);
+  D.forEach((v, i) => { if (v == null) return; const h = v / maxD * plotH; out += `<rect x="${x(i) - bw / 2}" y="${baseY - h}" width="${bw}" height="${h}" rx="3" fill="var(--series-1)" opacity="0.35"><title>Депозиты: ${fmt(v)}</title></rect>`; if (v > 0 && lbl) out += `<text x="${x(i) + bw / 2 + 3}" y="${baseY - h + 11}" font-size="10" font-weight="650" fill="var(--series-1)">${fmt(v)}</text>`; });
+  S.forEach((s, si) => {
+    const pts = s.v.map((v, i) => v == null ? null : [x(i), yL(v)]).filter(Boolean);
+    if (pts.length > 1) out += `<polyline fill="none" stroke="${s.c}" stroke-width="2.4" stroke-linejoin="round" points="${pts.map(p => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' ')}"/>`;
+    s.v.forEach((v, i) => { if (v == null) return; out += `<circle cx="${x(i)}" cy="${yL(v)}" r="3" fill="${s.c}"><title>${s.t}: ${fmt(v)}</title></circle>`; if (lbl) out += `<text x="${x(i)}" y="${yL(v) + (si === 1 ? 14 : -7)}" text-anchor="middle" font-size="10" font-weight="650" fill="${s.c}">${fmt(v)}</text>`; });
+  });
+  const step = Math.ceil(n / (MOB ? 5 : 14));
   items.forEach((o, i) => { if (i % step && i !== n - 1) return; out += `<text x="${x(i)}" y="${baseY + 15}" text-anchor="middle" font-size="10" fill="var(--text-muted)">${esc(o.label)}</text>`; });
-  const lg = [['var(--series-3)', 'Лиды (созданы в New Lead)'], ['var(--series-2)', 'MQL+SQL в работе на конец ' + (stockRight ? 'месяца (правая шкала)' : 'дня')], ['var(--series-1)', 'Депозиты (правая шкала)']]
-    .map(([c, t]) => `<span style="display:inline-flex;align-items:center;gap:6px;margin:0 14px 3px 0;font-size:12px;color:var(--text-secondary)"><span style="width:10px;height:10px;border-radius:3px;background:${c}"></span>${t}</span>`).join('') +
-    (prev ? `<span style="font-size:12px;color:var(--text-muted)">пунктир — неделей раньше</span>` : '');
+  const lg = [...FN_SER.map(q => [q[2], q[3]]), ['var(--series-1)', 'Депозиты (правая шкала)']]
+    .map(([c, t]) => `<span style="display:inline-flex;align-items:center;gap:6px;margin:0 14px 3px 0;font-size:12px;color:var(--text-secondary)"><span style="width:10px;height:10px;border-radius:3px;background:${c}"></span>${t}</span>`).join('');
   return `<div style="margin-bottom:6px">${lg}</div><svg viewBox="0 0 ${W} ${H}" role="img">${out}</svg>`;
 }
 function renderFunnel() {
-  if (!FN.rows.length) return;
+  const isC = FN.view === 'c';
+  document.getElementById('fn-turn').hidden = isC; document.getElementById('fn-coh').hidden = !isC;
+  for (const id of ['fn-mode', 'fn-gran', 'fn-per']) document.getElementById(id).hidden = isC;
+  document.getElementById('fn-age').hidden = !isC;
+  document.getElementById('fn-custom').hidden = isC || FN.per !== 'c';
+  renderPerMgr();
+  if (isC) return renderCohort();
+  if (!FN.rows.length && !FN.turn.length) return;
   const perMgr = FN.mode === 'pm';
   const daily = fnDaily();
-  let items, prev = null, title;
   const scopeName = document.getElementById('fn-scope').selectedOptions[0]?.textContent || '';
-  if (FN.gran === 'm') {
-    items = fnMonthly().map(o => ({ ...o }));
-    title = `По месяцам · ${scopeName}` + (items.some(o => o.src === 'report') ? ' · лиды и депозиты — «Менеджеры отчет», MQL+SQL — Битрикс24' : ' · Битрикс24 с 29.09');
-  } else {
-    const [from, to] = fnRange();
-    const inR = daily.filter(r => r.d >= from && r.d <= to).map(r => ({ ...r, label: r.d.slice(8, 10) + '.' + r.d.slice(5, 7) }));
-    if (FN.gran === 'w') { items = fnWeekly(inR); title = `По неделям · ${scopeName} · ${from.slice(8, 10)}.${from.slice(5, 7)}–${to.slice(8, 10)}.${to.slice(5, 7)}`; }
-    else {
-      items = inR;
-      const byD = new Map(daily.map(r => [r.d, r]));
-      prev = inR.map(r => { const d = new Date(r.d + 'T12:00:00'); d.setDate(d.getDate() - 7); return byD.get(fnDateStr(d)) || { l: null, w: null, dep: null, m: 0 }; });
-      if (!prev.some(p => p.l != null)) prev = null;
-      title = `По дням · ${scopeName} · ${from.slice(8, 10)}.${from.slice(5, 7)}–${to.slice(8, 10)}.${to.slice(5, 7)}`;
-    }
-  }
-  document.getElementById('fn-title').textContent = title + (perMgr ? ' · на одного менеджера' : '');
-  document.getElementById('fn-chart').innerHTML = fnChart(items, prev, perMgr, FN.gran === 'm');
+  const [from, to] = fnRange();
+  const items = fnGroup(daily.filter(r => r.d >= from && r.d <= to), FN.gran);
+  const gName = { d: 'По дням', w: 'По неделям', m: 'По месяцам' }[FN.gran];
+  document.getElementById('fn-title').textContent = `${gName} · ${scopeName} · ${from.slice(8, 10)}.${from.slice(5, 7)}–${to.slice(8, 10)}.${to.slice(5, 7)}` + (perMgr ? ' · на одного менеджера с лидами' : '');
+  document.getElementById('fn-chart').innerHTML = fnChart(items, perMgr);
   // сравнение дня
   const byD = new Map(daily.map(r => [r.d, r]));
   const now = new Date(); const t0 = fnDateStr(now);
@@ -849,17 +844,75 @@ function renderFunnel() {
   const wk = new Date(now); wk.setDate(now.getDate() - 7);
   const mon = new Date(now); mon.setDate(now.getDate() - ((now.getDay() + 6) % 7));
   const cells = [['Сегодня', t0], ['Вчера', fnDateStr(y)], ['Неделю назад', fnDateStr(wk)], ['Понедельник', fnDateStr(mon)]];
-  const f = (v, m) => v == null ? '—' : (perMgr ? (m > 0 ? (Math.round(v / m * 10) / 10).toString().replace('.', ',') : '—') : v);
-  document.getElementById('fn-cmp').innerHTML = cells.map(([lbl, d]) => { const r = byD.get(d); return `<div class="mini" style="min-width:150px"><div class="mini-label">${lbl} · ${d.slice(8, 10)}.${d.slice(5, 7)}</div><div class="mini-value" style="font-size:15px;line-height:1.5">` +
-    (r ? `<span style="color:var(--series-3)">лиды ${f(r.l, r.m)}</span><br><span style="color:var(--series-2)">MQL+SQL ${f(r.w, r.m)}</span><br><span style="color:var(--series-1)">депозиты ${f(r.dep, r.m)}</span>` + (perMgr ? `<br><span class="muted" style="font-size:11px">менеджеров ${r.m}</span>` : '') : '<span class="muted">нет данных</span>') + `</div></div>`; }).join('');
+  const f = (r, k, kM) => perMgr ? (r.am > 0 ? (Math.round(r[kM] / r.am * 10) / 10).toString().replace('.', ',') : '—') : r[k];
+  document.getElementById('fn-cmp').innerHTML = cells.map(([lbl, d]) => { const r = byD.get(d); return `<div class="mini" style="min-width:136px"><div class="mini-label">${lbl} · ${d.slice(8, 10)}.${d.slice(5, 7)}</div><div class="mini-value" style="font-size:14px;line-height:1.5">` +
+    (r ? `<span style="color:var(--series-3)">лиды ${f(r, 'l', 'l')}</span><br><span style="color:#0f8f8f">обработано ${f(r, 'p', 'pM')}</span><br><span style="color:var(--series-2)">в MQL ${f(r, 'q', 'qM')}</span><br><span style="color:#b4530f">в тёплые ${f(r, 'w2', 'wM')}</span><br><span style="color:var(--series-1)">депозиты ${f(r, 'dep', 'dep')}</span>` + `<br><span class="muted" style="font-size:11px">менеджеров с лидами ${r.am}${r.np ? ' · закрыто без обработки ' + r.np : ''}</span>` : '<span class="muted">нет данных</span>') + `</div></div>`; }).join('');
 }
+// ===== Судьба созданных: когорты по неделям создания (Лист24) =====
+const FC_NOW = [['var(--series-1)', 'дал депозит'], ['#b4530f', 'в работе (тёплый)'], ['#0f8f8f', 'в работе (обработан)'], ['var(--series-3)', 'ещё в New Lead'], ['var(--baseline)', 'закрыт'], ['var(--bad)', 'закрыт без обработки']];
+function renderCohort() {
+  const scopeName = document.getElementById('fn-scope').selectedOptions[0]?.textContent || '';
+  const by = new Map();
+  for (const r of FN.coh) { if (!fnInScope(r)) continue; if (!by.has(r.w)) by.set(r.w, new Array(25).fill(0)); const v = by.get(r.w); r.v.forEach((x, i) => v[i] += x); }
+  const weeks = [...by.keys()].sort().slice(-13);
+  const N = +FN.age, oi = N ? 13 + [7, 14, 30].indexOf(N) * 4 : -1, today = new Date();
+  document.getElementById('fc-title').textContent = `Лиды по неделям создания · ${scopeName} · ` + (N ? `что произошло за ${N} дней после создания` : 'состояние на сейчас');
+  document.getElementById('fc-legend').innerHTML = FC_NOW.map(([c, t]) => `<span style="display:inline-flex;align-items:center;gap:6px;margin:0 14px 3px 0;font-size:12px;color:var(--text-secondary)"><span style="width:10px;height:10px;border-radius:3px;background:${c}"></span>${t}</span>`).join('');
+  if (!weeks.length) { document.getElementById('fc-table').innerHTML = '<span class="muted" style="font-size:13px">История ещё загружается — данные появятся в течение нескольких часов</span>'; return; }
+  const pc = (a, b) => b ? `<small>${Math.round(a / b * 100)}%</small>` : '';
+  const rows = weeks.map(w => {
+    const v = by.get(w), mon = new Date(w + 'T12:00:00'), sun = new Date(mon); sun.setDate(mon.getDate() + 6);
+    const age = Math.floor((today - sun) / 86400000);
+    const label = mon.getDate() + '.' + String(mon.getMonth() + 1).padStart(2, '0') + '–' + sun.getDate() + '.' + String(sun.getMonth() + 1).padStart(2, '0');
+    const ripe = !N || age >= N;
+    const c = ripe ? (N ? [v[oi], v[oi + 1], v[oi + 2], v[oi + 3]] : [v[1], v[3], v[4], v[6]]) : null;
+    const cell = (x, b) => c ? `<td>${b ? '<b>' + x + '</b>' : x}${pc(x, v[0])}</td>` : '<td class="muted">—</td>';
+    const tot = v.slice(7, 13).reduce((a, b) => a + b, 0) || 1;
+    return `<tr><td>${label}<span class="age${age < 7 ? ' young' : ''}">${age < 1 ? 'идёт' : age + ' дн.'}</span></td><td><b>${v[0]}</b></td>` +
+      (c ? cell(c[0]) + cell(c[1]) + cell(c[2]) + cell(c[3], 1) : '<td class="muted">—</td>'.repeat(4)) +
+      `<td>${v[2]}${pc(v[2], v[0])}</td><td style="text-align:left"><div class="stk">${v.slice(7, 13).map((x, i) => `<i style="width:${x / tot * 100}%;background:${FC_NOW[i][0]}" title="${FC_NOW[i][1]}: ${x}"></i>`).join('')}</div></td></tr>`;
+  }).reverse().join('');
+  document.getElementById('fc-table').innerHTML = `<table class="coh"><thead><tr><th>Неделя создания</th><th>Создано</th><th>Обработано</th><th>Дошли до MQL</th><th>Дошли до тёплых</th><th>Депозит</th><th>Закрыто без обработки</th><th style="text-align:left">Где они сейчас</th></tr></thead><tbody>${rows}</tbody></table>`;
+}
+// ===== На одного менеджера: глубина результата, весь отдел продаж без пресейла =====
+function renderPerMgr() {
+  if (!FN.turn.length) return;
+  const B = window.BUYD || {};
+  const days = fnDaily('ALL').map(r => ({ ...r, buy: B[r.d] || 0 }));
+  const all = fnGroup(days, FN.pmg).filter(o => o.am > 0);
+  if (!all.length) return;
+  const per = (o, k) => o.am > 0 ? o[k] / o.am : null;
+  const fx = (v, dg) => v == null ? '—' : v.toFixed(dg).replace('.', ',');
+  const M = [['Обработано лидов', 'pM', 1], ['Переведено в MQL', 'qM', 1], ['Переведено в тёплые', 'wM', 2], ['Депозиты', 'dM', 2], ['Покупки', 'buy', 2]];
+  const cur = all[all.length - 1], prv = all[all.length - 2];
+  const nm = { d: 'День', w: 'Неделя', m: 'Месяц', q: 'Квартал' }[FN.pmg];
+  document.getElementById('pm-title').textContent = `${nm} ${cur.label}` + (prv ? ` против ${prv.label}` : '') + ` · менеджеров с лидами в среднем за день: ${Math.round(cur.am)}` + (prv ? ` против ${Math.round(prv.am)}` : '') + (FN.pmg !== 'd' ? ' · текущий период ещё идёт' : '');
+  document.getElementById('pm-kpi').innerHTML = M.map(([t, k, dg]) => {
+    const a = per(cur, k), b = prv ? per(prv, k) : null, d = (a != null && b != null) ? a - b : null;
+    return `<div><div class="l">${t}</div><div class="v">${fx(a, dg)}</div><div class="d${d == null || Math.abs(d) < 0.005 ? '' : (d > 0 ? ' up' : ' down')}">${d == null ? '' : (Math.abs(d) < 0.005 ? 'без изменений' : (d > 0 ? '+' : '−') + fx(Math.abs(d), dg) + ' к прошлому')}</div></div>`;
+  }).join('');
+  document.getElementById('pm-table').innerHTML = `<table class="coh" style="min-width:620px"><thead><tr><th>${nm}</th><th>Менеджеров</th>${M.map(m => `<th>${m[0]}</th>`).join('')}</tr></thead><tbody>` +
+    all.slice(-8).reverse().map((o, i) => `<tr><td>${i ? o.label : '<b>' + o.label + '</b>'}</td><td>${Math.round(o.am)}</td>${M.map(([t, k, dg]) => `<td>${fx(per(o, k), dg)}</td>`).join('')}</tr>`).join('') + '</tbody></table>';
+}
+window.__gvF23 = t => { // Лист23: оборот воронки по дням и отделам
+  try {
+    FN.turn = gvRows(t).map(r => ({ d: dstr(r[0]), id: String(r[1]), c: String(r[3] || ''), p: num2(num(r[4])), np: num2(num(r[5])), q: num2(num(r[6])), w2: num2(num(r[7])), am: num2(num(r[10])),
+      pM: num2(num(r[11])), qM: num2(num(r[12])), wM: num2(num(r[13])), dM: num2(num(r[15])) })).filter(r => /^\d{4}-\d{2}-\d{2}$/.test(r.d));
+    renderFunnel();
+  } catch (e) { console.log(e); }
+};
+window.__gvF24 = t => { // Лист24: когорты по неделям создания
+  try {
+    FN.coh = gvRows(t).map(r => ({ w: dstr(r[0]), id: String(r[1]), c: String(r[3] || ''), v: r.slice(4, 29).map(x => num2(num(x))) })).filter(r => /^\d{4}-\d{2}-\d{2}$/.test(r.w));
+    if (FN.view === 'c') renderCohort();
+  } catch (e) { console.log(e); }
+};
 document.getElementById('fn-scope').addEventListener('change', e => { FN.scope = e.target.value; renderFunnel(); });
-for (const [id, key] of [['fn-mode', 'mode'], ['fn-gran', 'gran'], ['fn-per', 'per']]) {
+for (const [id, key] of [['fn-mode', 'mode'], ['fn-gran', 'gran'], ['fn-per', 'per'], ['fn-view', 'view'], ['fn-age', 'age'], ['pm-gran', 'pmg']]) {
   document.getElementById(id).addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
     document.querySelectorAll('#' + id + ' button').forEach(x => x.classList.toggle('on', x === b));
     FN[key] = b.dataset.v;
-    if (key === 'per') document.getElementById('fn-custom').hidden = b.dataset.v !== 'c';
     renderFunnel();
   });
 }
@@ -1202,16 +1255,21 @@ gvLoad('Лист16', '__gvB16', 'A1:Q400');
 gvLoad('Лист8', '__gvH8', 'A1:C400');
 gvLoad('Лист17', '__gvA17', 'A1:I400');
 gvLoad('Лист18', '__gvF18', 'A1:H6000');
+gvLoad('Лист23', '__gvF23', 'A1:P8000');
+gvLoad('Лист24', '__gvF24', 'A1:AC3000');
 // Покупки текущего месяца — как на главной и «Приборах»: по «Списку покупок» (Лист6), без B2B и релистов
 window.__gvL6 = t => {
   try {
-    const now = new Date(); let fa = 0, any = false;
+    const now = new Date(); let fa = 0, any = false; const bd = {};
     gvRows(t).forEach(r => {
-      const m = String(r[0]).match(/^Date\((\d+),(\d+),/); if (!m || +m[1] !== now.getFullYear() || +m[2] !== now.getMonth()) return;
+      const m = String(r[0]).match(/^Date\((\d+),(\d+),(\d+)/); if (!m) return;
       const tp = String(r[5] || '').toUpperCase();
       const cat = String(r[6] || '').trim() || (tp.indexOf('РЕЛИСТ') > -1 ? 'REL' : (tp.indexOf('B2B') > -1 ? 'B2B' : 'FA'));
+      if (cat === 'FA') { const k = m[1] + '-' + String(+m[2] + 1).padStart(2, '0') + '-' + String(m[3]).padStart(2, '0'); bd[k] = (bd[k] || 0) + 1; }
+      if (+m[1] !== now.getFullYear() || +m[2] !== now.getMonth()) return;
       any = true; if (cat === 'FA') fa++;
     });
+    window.BUYD = bd; if (FN.turn.length) renderPerMgr();
     if (!any) return;
     window.LMFA = fa;
     document.getElementById('sd-buy').textContent = fa;
