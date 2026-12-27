@@ -105,6 +105,13 @@
     </div>
   </section>
 
+  <section class="card" id="zp-card" hidden>
+    <div class="chart-title" id="zp-title">Начислено по факту · по месяцам, $</div>
+    <div class="metrics" id="zp-kpi" style="margin:8px 0 6px"></div>
+    <div class="chart" id="zp-chart"></div>
+    <div class="note" style="margin-top:8px" id="zp-note"></div>
+  </section>
+
   <section class="card">
     <div class="chart-title" id="f-chart-title">Нагрузка ставками по месяцам, тыс. грн (по датам увольнения; будущие приёмы не учтены)</div>
     <div class="chart" id="f-chart"></div>
@@ -137,7 +144,7 @@ function gvLoad(sheet, cb) {
     '&tqx=out:json;responseHandler:' + cb + '&t=' + Date.now();
   document.head.appendChild(s);
 }
-let BLOB = null;
+let BLOB = null, BLOB2 = null;
 window.__gvF14 = t => {
   try {
     const rows = (t.table && t.table.rows ? t.table.rows : []).map(r => (r.c||[]).map(c => c && c.v));
@@ -152,6 +159,20 @@ window.__gvF14 = t => {
   } catch (e) { console.log(e); BLOB = null; }
 };
 
+window.__gvF25 = t => { // Лист25 — начисленная зарплата по месяцам («АнализЗП»), зашифрована тем же ключом
+  try {
+    const rows = (t.table && t.table.rows ? t.table.rows : []).map(r => (r.c||[]).map(c => c && c.v));
+    BLOB2 = (rows.length >= 2 && String(rows[0][0]||'').trim() === 'v1' && String(rows[1][0]||'').length > 20)
+      ? { nonce: String(rows[0][1]), tag: String(rows[0][2]), ct: String(rows[1][0]) } : null;
+  } catch (e) { BLOB2 = null; }
+};
+async function openBlob(B, key) {
+  const macKey = await hmac(key, 'mac');
+  if (!b64eq(await hmac(macKey, B.nonce + '|' + B.ct), b64d(B.tag))) return null;
+  const encKey = await hmac(key, 'enc'), ct = b64d(B.ct), pt = new Uint8Array(ct.length);
+  for (let b = 0; b * 32 < ct.length; b++) { const ks = await hmac(encKey, B.nonce + ':' + b); for (let j = 0; j < 32 && b * 32 + j < ct.length; j++) pt[b * 32 + j] = ct[b * 32 + j] ^ ks[j]; }
+  return JSON.parse(new TextDecoder().decode(pt));
+}
 async function hmac(keyBytes, msg) {
   const k = await crypto.subtle.importKey('raw', keyBytes, { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
   return new Uint8Array(await crypto.subtle.sign('HMAC', k, typeof msg === 'string' ? enc.encode(msg) : msg));
@@ -186,6 +207,7 @@ async function unlock() {
     const data = JSON.parse(new TextDecoder().decode(pt));
     try { sessionStorage.setItem('fgt_fin_pw', pass); } catch (e) {}
     render(data);
+    if (BLOB2) { try { const z = await openBlob(BLOB2, key); if (z) renderZp(z); } catch (e) { console.log(e); } }
   } catch (e) { console.log(e); err.textContent = 'Ошибка расшифровки.'; btn.disabled = false; }
 }
 
@@ -243,9 +265,38 @@ function render(d) {
     `<tr class="total"><td>Итого</td><td class="num">${d.cur.n}</td><td class="num">${Math.round(d.cur.uah).toLocaleString('ru-RU')}</td><td class="num">100%</td></tr></table>`;
 }
 
+// Начисленная зарплата по месяцам: «АнализЗП», колонка «СтавВСЕГО» (долларовый эквивалент)
+function renderZp(z) {
+  const ms = (z.months || []).slice().sort((a, b) => a.ym < b.ym ? -1 : 1).slice(-12); if (!ms.length) return;
+  document.getElementById('zp-card').hidden = false;
+  const now = new Date(), cur = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0');
+  const f = v => '$' + Math.round(v).toLocaleString('ru-RU').replace(/,/g, ' ');
+  const nm = m => MONF[+m.ym.slice(5, 7) - 1];
+  const closed = ms.filter(m => m.ym < cur), lc = closed[closed.length - 1], pc = closed[closed.length - 2], cm = ms.find(m => m.ym === cur);
+  const peak = ms.reduce((a, b) => b.total > a.total ? b : a, ms[0]);
+  const kp = [];
+  if (lc) { const d = pc ? lc.total - pc.total : null; kp.push(['Начислено за ' + nm(lc), f(lc.total), d == null ? 'последний закрытый месяц' : (d >= 0 ? '+' : '−') + f(Math.abs(d)) + ' к ' + MONS[+pc.ym.slice(5, 7) - 1] + '. (' + (d >= 0 ? '+' : '−') + Math.abs(Math.round(d / pc.total * 100)) + '%)', d]); }
+  if (cm) kp.push(['Начислено за ' + nm(cm), f(cm.total), 'месяц ещё идёт — сумма неполная', null]);
+  kp.push(['Максимум за период', f(peak.total), nm(peak) + ' ' + peak.ym.slice(0, 4), null]);
+  document.getElementById('zp-kpi').innerHTML = kp.map(k => `<div class="metric"><div class="metric-label">${k[0]}</div><div class="metric-value">${k[1]}</div><div class="metric-note">${k[2]}</div></div>`).join('');
+  const W = 900, H = 230, padL = 10, padB = 28, padT = 26, maxV = Math.max(1, ...ms.map(m => m.total)), bw = (W - padL * 2) / ms.length;
+  let svg = '';
+  ms.forEach((m, i) => {
+    const h = (m.total / maxV) * (H - padT - padB), x = padL + i * bw + bw * 0.14, y = H - padB - h, isCur = m.ym === cur;
+    svg += `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${(bw * 0.72).toFixed(1)}" height="${h.toFixed(1)}" rx="6" fill="${isCur ? 'var(--series-1-lt)' : 'var(--series-1)'}"${isCur ? ' opacity="0.7"' : ''}/>`;
+    svg += `<text x="${(x + bw * 0.36).toFixed(1)}" y="${(y - 8).toFixed(1)}" text-anchor="middle" font-size="13" font-weight="650" fill="var(--text-primary)">${(m.total / 1000).toFixed(1).replace('.', ',')}</text>`;
+    svg += `<text x="${(x + bw * 0.36).toFixed(1)}" y="${H - padB + 16}" text-anchor="middle" font-size="11.5" fill="var(--text-muted)">${MONS[+m.ym.slice(5, 7) - 1]}${isCur ? ' · идёт' : ''}</text>`;
+  });
+  svg += `<line x1="${padL}" y1="${H - padB}" x2="${W - padL}" y2="${H - padB}" stroke="var(--baseline)"/>`;
+  document.getElementById('zp-title').textContent = 'Начислено по факту · по месяцам, тыс. $';
+  document.getElementById('zp-chart').innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img">${svg}</svg>`;
+  document.getElementById('zp-note').textContent = 'Источник — «АнализЗП», лист «СтавЕкатерин», колонка «СтавВСЕГО»: всего начислено за месяц в долларовом эквиваленте. Авансы и выплаты здесь не показаны. Выгрузка ' + (z.asof || '') + ', обновляется каждые 2 часа.';
+}
+
 document.getElementById('go').addEventListener('click', unlock);
 document.getElementById('pw').addEventListener('keydown', e => { if (e.key === 'Enter') unlock(); });
 gvLoad('Лист14', '__gvF14');
+gvLoad('Лист25', '__gvF25');
 // автоввод, если пароль уже вводили в этой вкладке
 setTimeout(() => {
   try {
