@@ -53,6 +53,11 @@
   .dep td { padding: 6px 8px; border-bottom: 1px solid var(--grid); }
   .dep tr:last-child td { border-bottom: none; }
   .dep tr.total td { font-weight: 750; border-top: 2px solid var(--baseline); }
+  [hidden] { display: none !important; }
+  #f-secs, #fh-tbl, #f-leav { overflow-x: auto; }
+  tr.exp { cursor: pointer; } .tg { color: var(--series-1); font-weight: 700; }
+  tr.prs td { font-size: 12.5px; color: var(--text-secondary); }
+  .muted { color: var(--text-muted); }
   /* парольный экран */
   #gate { max-width: 380px; margin: 12vh auto 0; text-align: center; }
   #gate .card { padding: 26px 24px; }
@@ -123,12 +128,17 @@
   </section>
 
   <section class="card">
-    <div class="chart-title">По отделам · сейчас</div>
+    <div class="chart-title">По отделам · сейчас · нажмите на отдел, чтобы раскрыть состав</div>
     <div id="f-secs"></div>
   </section>
 
+  <section class="card" id="fh-card" hidden>
+    <div class="chart-title" id="fh-title">Штат и ФОТ по снимкам «Штат ЗП»</div>
+    <div id="fh-tbl"></div>
+  </section>
+
   <div class="note">Источник — «Штат с зп.xlsx» на диске Битрикс24 (группа «Сотрудники»), пересчёт каждые 2 часа.
-    Исключены отделы СТО и две ставки «Бухгалтер Сервіс». Данные на странице зашифрованы — без пароля они не читаются.</div>
+    Исключены отделы СТО и две ставки «Бухгалтер Сервіс». Доллары — по официальному курсу НБУ на день выгрузки. Данные на странице зашифрованы — без пароля они не читаются.</div>
 </div>
 
 <script>
@@ -224,14 +234,16 @@ function render(d) {
     (d.fx ? ' · курс ' + d.fx + ' грн/$' : '');
   const cm = new Date().getMonth();
   document.getElementById('f-n').textContent = d.cur.n;
-  document.getElementById('f-uah').textContent = uah(d.cur.uah);
-  document.getElementById('f-usd').textContent = usd(d.cur.uah, d.fx) + ' в месяц';
+  const FX = d.usd || d.fx || 0, D = v => FX > 0 ? '$' + Math.round(v / FX).toLocaleString('ru-RU').replace(/,/g, ' ') : uah(v);
+  const n0 = v => Math.round(v).toLocaleString('ru-RU').replace(/,/g, ' ');
+  document.getElementById('f-uah').textContent = D(d.cur.uah);
+  document.getElementById('f-usd').textContent = uah(d.cur.uah) + ' в месяц' + (d.usd ? ' · курс НБУ ' + String(d.usd).replace('.', ',') : '');
   document.getElementById('f-next-l').textContent = 'С 1-го числа (' + MONF[(cm + 1) % 12] + ')';
-  document.getElementById('f-next').textContent = uah(d.next.uah);
-  document.getElementById('f-next-n').textContent = d.next.n + ' чел · ' + usd(d.next.uah, d.fx);
+  document.getElementById('f-next').textContent = D(d.next.uah);
+  document.getElementById('f-next-n').textContent = d.next.n + ' чел · ' + uah(d.next.uah);
   document.getElementById('f-cut-l').textContent = 'Снято за ' + MONF[cm];
-  document.getElementById('f-cut').textContent = (d.next.cut > 0 ? '−' : '') + uah(d.next.cut);
-  document.getElementById('f-cut-usd').textContent = (d.next.leavers || []).length + ' чел уходят · ' + usd(d.next.cut, d.fx);
+  document.getElementById('f-cut').textContent = (d.next.cut > 0 ? '−' : '') + D(d.next.cut);
+  document.getElementById('f-cut-usd').textContent = (d.next.leavers || []).length + ' чел уходят · ' + uah(d.next.cut);
   // график по месяцам
   const ms = d.months || [];
   const W = 900, H = 230, padL = 10, padB = 40, padT = 26;
@@ -260,9 +272,24 @@ function render(d) {
   }
   // отделы
   const secs = (d.secs || []).slice().sort((a, b) => b.uah - a.uah);
-  document.getElementById('f-secs').innerHTML = '<table class="dep"><tr><th>Отдел</th><th class="num">Людей</th><th class="num">ФОТ, грн</th><th class="num">Доля</th></tr>' +
-    secs.map(s => `<tr><td>${esc(s.name)}</td><td class="num">${s.n}</td><td class="num">${Math.round(s.uah).toLocaleString('ru-RU')}</td><td class="num">${d.cur.uah > 0 ? (s.uah / d.cur.uah * 100).toFixed(1) + '%' : ''}</td></tr>`).join('') +
-    `<tr class="total"><td>Итого</td><td class="num">${d.cur.n}</td><td class="num">${Math.round(d.cur.uah).toLocaleString('ru-RU')}</td><td class="num">100%</td></tr></table>`;
+  const ppl = {}; (d.people || []).forEach(p => { (ppl[p[0]] = ppl[p[0]] || []).push(p); });
+  const avg = (u, n) => n ? D(u / n) + ' · ' + n0(u / n) + ' грн' : '';
+  document.getElementById('f-secs').innerHTML = '<table class="dep"><tr><th>Отдел</th><th class="num">Людей</th><th class="num">ФОТ, $</th><th class="num">ФОТ, грн</th><th class="num">В среднем на человека</th><th class="num">Доля</th></tr>' +
+    secs.map((s, i) => { const L = (ppl[s.name] || []).slice().sort((a, b) => b[4] - a[4]);
+      return `<tr class="sec${L.length ? ' exp' : ''}" data-i="${i}"><td>${L.length ? '<span class="tg">＋</span> ' : ''}${esc(s.name)}</td><td class="num">${s.n}</td><td class="num">${D(s.uah)}</td><td class="num">${n0(s.uah)}</td><td class="num">${avg(s.uah, s.n)}</td><td class="num">${d.cur.uah > 0 ? (s.uah / d.cur.uah * 100).toFixed(1) + '%' : ''}</td></tr>` +
+        L.map(p => `<tr class="prs" data-i="${i}" hidden><td style="padding-left:26px">${esc(p[1])}<span class="muted"> · ${esc(p[2])}${p[3] ? ' · ' + esc(p[3]) : ''}</span></td><td></td><td class="num">${D(p[4])}</td><td class="num">${n0(p[4])}</td><td></td><td></td></tr>`).join(''); }).join('') +
+    `<tr class="total"><td>Итого</td><td class="num">${d.cur.n}</td><td class="num">${D(d.cur.uah)}</td><td class="num">${n0(d.cur.uah)}</td><td class="num">${avg(d.cur.uah, d.cur.n)}</td><td class="num">100%</td></tr></table>`;
+  document.getElementById('f-secs').onclick = e => { const tr = e.target.closest('tr.exp'); if (!tr) return; const open = tr.classList.toggle('open'); tr.querySelector('.tg').textContent = open ? '－' : '＋'; document.querySelectorAll('#f-secs tr.prs[data-i="' + tr.dataset.i + '"]').forEach(x => x.hidden = !open); };
+  // история снимков «Штат ЗП»: один снимок в день
+  const hs = (d.hist || []).slice().sort((a, b) => a.d < b.d ? 1 : -1);
+  if (hs.length) {
+    document.getElementById('fh-card').hidden = false;
+    const fd = x => x.slice(8, 10) + '.' + x.slice(5, 7) + '.' + x.slice(0, 4), first = hs[hs.length - 1];
+    document.getElementById('fh-title').textContent = 'Штат и ФОТ по снимкам «Штат ЗП» · снимок раз в день, история копится с ' + fd(first.d);
+    document.getElementById('fh-tbl').innerHTML = '<table class="dep"><tr><th>Дата снимка</th><th class="num">Людей</th><th class="num">Изменение</th><th class="num">ФОТ, $</th><th class="num">ФОТ, грн</th></tr>' +
+      hs.slice(0, 31).map((x, i) => { const pv = hs[i + 1], dn = pv ? x.n - pv.n : null, r = x.usd || FX;
+        return `<tr><td>${fd(x.d)}</td><td class="num">${x.n}</td><td class="num">${dn == null ? '' : (dn === 0 ? '—' : (dn > 0 ? '+' : '−') + Math.abs(dn) + ' чел')}</td><td class="num">${r > 0 ? '$' + n0(x.uah / r) : ''}</td><td class="num">${n0(x.uah)}</td></tr>`; }).join('') + '</table>';
+  }
 }
 
 // Начисленная зарплата по месяцам: «АнализЗП», колонка «СтавВСЕГО» (долларовый эквивалент)
